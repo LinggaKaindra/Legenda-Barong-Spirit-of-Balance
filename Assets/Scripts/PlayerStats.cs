@@ -1,8 +1,10 @@
+using System;
 using UnityEngine;
 
 public class PlayerStats : MonoBehaviour
 {
     public static PlayerStats Instance;
+
     [Header("Player Stats")]
     public int spiritEnergy = 0;
 
@@ -10,83 +12,127 @@ public class PlayerStats : MonoBehaviour
     public int damage = 20;
 
     [Header("Skill Point")]
-    public int currentSP = 0;
-    public int maxSP = 3;
+    [Min(0)] public int currentSP = 0;
+    [Min(1)] public int maxSP = 3;
 
     [Header("Health")]
-    public int maxHealth = 100;
+    [Min(1)] public int maxHealth = 100;
 
     private int currentHealth;
+    private bool isDead;
+
+    public int CurrentHealth => currentHealth;
+    public int MaxHealth => maxHealth;
+    public int CurrentSP => currentSP;
+    public int MaxSP => maxSP;
+    public bool IsDead => isDead;
+
+    public event Action<int, int> OnHealthChanged;
+    public event Action<int, int> OnSPChanged;
+    public event Action OnPlayerDied;
 
     private void Awake()
     {
         Instance = this;
+        maxHealth = Mathf.Max(1, maxHealth);
+        maxSP = Mathf.Max(1, maxSP);
+        currentSP = Mathf.Clamp(currentSP, 0, maxSP);
+        currentHealth = maxHealth;
     }
 
     private void Start()
     {
-        currentHealth = maxHealth;
+        NotifyHealthChanged();
+        NotifySPChanged();
     }
 
-    // Fungsi saat mengambil Spirit Energy
+    private void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
+    }
+
     public void CollectSpiritEnergy(int amount, int bonusDamage)
     {
-        spiritEnergy += amount;
-        damage += bonusDamage;
-
+        spiritEnergy += Mathf.Max(0, amount);
+        damage += Mathf.Max(0, bonusDamage);
         Debug.Log("Spirit Energy : " + spiritEnergy);
         Debug.Log("Damage : " + damage);
     }
 
     public void AddSP(int amount)
     {
-        currentSP += amount;
+        if (amount <= 0 || isDead) return;
 
-        if (currentSP > maxSP)
-            currentSP = maxSP;
+        int previousSP = currentSP;
+        currentSP = Mathf.Clamp(currentSP + amount, 0, maxSP);
 
-        Debug.Log("SP : " + currentSP + "/" + maxSP);
+        if (currentSP != previousSP)
+        {
+            NotifySPChanged();
+            Debug.Log("SP : " + currentSP + "/" + maxSP);
+        }
     }
 
     public bool UseSP(int amount)
     {
-        if (currentSP >= amount)
+        if (amount <= 0)
         {
-            currentSP -= amount;
-
-            Debug.Log("SP : " + currentSP + "/" + maxSP);
-
-            return true;
+            Debug.LogWarning("Jumlah SP yang digunakan harus lebih dari 0.");
+            return false;
         }
+
+        if (isDead || currentSP < amount)
+        {
+            Debug.Log("Skill Point tidak cukup!");
+            return false;
+        }
+
+        currentSP -= amount;
+        NotifySPChanged();
         AnalyticsManager.Instance?.AddSkillUse();
-        Debug.Log("Skill Point tidak cukup!");
-
-        return false;
+        Debug.Log("SP : " + currentSP + "/" + maxSP);
+        return true;
     }
 
-    public void TakeDamage(int damage)
+    public void TakeDamage(int damageAmount)
     {
-        currentHealth -= damage;
+        if (isDead || damageAmount <= 0) return;
 
-        Debug.Log("HP Player : " + currentHealth);
-        AnalyticsManager.Instance?.AddDamageTaken(damage);
+        int actualDamage = Mathf.Min(damageAmount, currentHealth);
+        currentHealth = Mathf.Max(0, currentHealth - damageAmount);
+        NotifyHealthChanged();
 
-        if (currentHealth <= 0)
+        Debug.Log("HP Player : " + currentHealth + "/" + maxHealth);
+        AnalyticsManager.Instance?.AddDamageTaken(actualDamage);
+
+        if (currentHealth <= 0) Die();
+    }
+
+    public void Heal(int healAmount)
+    {
+        if (isDead || healAmount <= 0) return;
+
+        int previousHealth = currentHealth;
+        currentHealth = Mathf.Clamp(currentHealth + healAmount, 0, maxHealth);
+
+        if (currentHealth != previousHealth)
         {
-            Die();
+            NotifyHealthChanged();
+            Debug.Log("HP Player : " + currentHealth + "/" + maxHealth);
         }
     }
+
+    private void NotifyHealthChanged() => OnHealthChanged?.Invoke(currentHealth, maxHealth);
+    private void NotifySPChanged() => OnSPChanged?.Invoke(currentSP, maxSP);
 
     private void Die()
     {
+        if (isDead) return;
+
+        isDead = true;
         Debug.Log("Player Mati!");
-
-        // Untuk sementara, matikan player
+        OnPlayerDied?.Invoke();
         gameObject.SetActive(false);
-
-        // Nanti kita ganti dengan:
-        // - Animasi mati
-        // - Game Over UI
-        // - Tombol Restart
     }
 }
