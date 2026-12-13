@@ -2514,8 +2514,8 @@ MonoBehaviour:
   player: {fileID: 1019796279}
   firePoint: {fileID: 1021549264}
   projectilePrefab: {fileID: 482142421143757436, guid: 676b7b64855ae5348b0771ca16e4422e, type: 3}
-  attackRange: 30
-  attackCooldown: 4
+  attackRange: 41
+  attackCooldown: 2
 --- !u!114 &680813704
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5194,8 +5194,8 @@ MonoBehaviour:
   player: {fileID: 1019796279}
   firePoint: {fileID: 1591479692}
   projectilePrefab: {fileID: 482142421143757436, guid: 676b7b64855ae5348b0771ca16e4422e, type: 3}
-  attackRange: 25
-  attackCooldown: 4
+  attackRange: 41
+  attackCooldown: 2
 --- !u!114 &1656974378
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5969,8 +5969,8 @@ MonoBehaviour:
   player: {fileID: 1019796279}
   firePoint: {fileID: 100284367}
   projectilePrefab: {fileID: 482142421143757436, guid: 676b7b64855ae5348b0771ca16e4422e, type: 3}
-  attackRange: 30
-  attackCooldown: 4
+  attackRange: 41
+  attackCooldown: 2
 --- !u!1 &1925048247
 GameObject:
   m_ObjectHideFlags: 0
